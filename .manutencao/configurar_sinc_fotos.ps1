@@ -1,3 +1,4 @@
+param([switch]$SomenteRegistrar)
 $ErrorActionPreference="Stop"
 $sourceDir=Split-Path -Parent $MyInvocation.MyCommand.Path
 $scriptPath=Join-Path $sourceDir "sincronizar_fotos.py"
@@ -8,5 +9,6 @@ $trigger=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(15) -Repetitio
 $principal=New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
 $settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
 Register-ScheduledTask -TaskName $taskName -Description "Publica novas fotos e alterações do e-commerce para consulta por código no Estúdio. Executa enquanto a conta da estação está conectada." -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Select-Object TaskName,State
-Start-ScheduledTask -TaskName $taskName
+if(-not $SomenteRegistrar){Start-ScheduledTask -TaskName $taskName}
+
 
