@@ -23,6 +23,7 @@ def sync():
     git('rebase','--autostash','origin/main')
     output=run([sys.executable, str(root/'gerar_fotos.py'),str(repo),settings['origem'],str(root/'estado-fotos-sync.json')]).stdout
     logging.info(output[-2000:].strip())
+    logging.info(run([sys.executable,str(root/'preparar_recortes.py'),str(repo),str(root/'estado-recortes-sync.json')]).stdout[-700:].strip())
     git('add','-A','--','fotos')
     changed=git('diff','--cached','--quiet',check=False).returncode
     if changed==1:git('commit','-m','Sincroniza fotos de produtos do e-commerce')
