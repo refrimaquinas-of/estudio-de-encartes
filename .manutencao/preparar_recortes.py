@@ -34,14 +34,24 @@ def crop(source_file):
     seeds[0]=candidate[0];seeds[-1]=candidate[-1];seeds[:,0]=candidate[:,0];seeds[:,-1]=candidate[:,-1]
     bg=ndimage.binary_propagation(seeds,mask=candidate)
     remaining=(~bg)&(alpha>20)
-    if remaining.mean()<.02 or (bg&(alpha>20)).mean()<.015:return 'revisar',None
+    if (bg&(alpha>20)).mean()<.015:return 'revisar',None
+    if remaining.mean()<.02:
+        # Long narrow tools can cover less than 2% of an otherwise white product shot.
+        labels,n=ndimage.label(remaining)
+        if not n:return 'revisar',None
+        sizes=np.bincount(labels.ravel());largest=1+sizes[1:].argmax()
+        span=ndimage.find_objects(labels==largest,max_label=1)[0]
+        height,width=alpha.shape
+        thin_tool=(sizes[largest]>=max(32,alpha.size*.0007)
+                   and max((span[0].stop-span[0].start)/height,(span[1].stop-span[1].start)/width)>.50)
+        if not thin_tool:return 'revisar',None
     rgba[bg,3]=0
     buffer=io.BytesIO()
     Image.fromarray(rgba).save(buffer,'WEBP',quality=86,method=2)
     return 'recortada',buffer.getvalue()
 def process(pair):
     code,identity=pair;dest=out/code[-2:]/(code+'.webp');entry=cache.get(code)
-    if entry and entry[0]==identity and (entry[1] in ['transparente','revisar'] or dest.is_file()):return code,entry
+    if entry and entry[0]==identity and (entry[1]=='transparente' or (entry[1]!='revisar' and dest.is_file())):return code,entry
     status,blob=crop(base/code[-2:]/(code+'.webp'))
     if blob is not None:
         dest.parent.mkdir(exist_ok=True)
@@ -62,3 +72,4 @@ if not partial:
     save(base/'banco.json',updated)
 totals={k:sum(v[1]==k for v in updated.values()) for k in ['transparente','revisar']}
 print(len(updated),'produtos;',len(updated)-sum(totals.values()),'recortes;',totals,flush=True)
+
